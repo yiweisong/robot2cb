@@ -286,7 +286,7 @@ def cmd_status(args) -> int:
 
 # --------------------------------------------------------------------------- 入口
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="robot2cb.synccli", description=__doc__,
+    ap = argparse.ArgumentParser(prog="robot2cb", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default="out", help="输出目录（默认 out）")
     ap.add_argument("--state", default=None, help="基线状态文件（默认 <out>/state.json）")
@@ -307,7 +307,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--dirs", nargs="*", help="用例目录，默认 CAN/UART/Manual")
         p.add_argument("--commit", default=None)
         p.add_argument("--max-items", type=int, default=20000)
-        p.add_argument("--cached", action="store_true", default=False, help="复用已缓存的字段表")
+        p.add_argument("--cached", action="store_true", default=True, help="复用已缓存的字段表")
 
     p = sub.add_parser("schema", help="解析 tracker 字段并生成 field_map.md")
     p.add_argument("--tracker", type=int, required=True)
@@ -316,7 +316,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("fetch", help="拉取工具侧现状做快照")
     p.add_argument("--tracker", type=int, required=True)
     p.add_argument("--max-items", type=int, default=20000)
-    p.add_argument("--cached", action="store_true", default=False, help="复用已缓存的字段表")
+    p.add_argument("--cached", action="store_true", default=True, help="复用已缓存的字段表")
     p.set_defaults(func=cmd_fetch)
 
     p = sub.add_parser("plan", help="只算差异，不写")
@@ -344,7 +344,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--repo", default=".")
     p.add_argument("--dirs", nargs="*")
     p.add_argument("--max-items", type=int, default=20000)
-    p.add_argument("--cached", action="store_true")
+    p.add_argument("--cached", action="store_true", default=True, help="复用已缓存的字段表")
     p.set_defaults(func=cmd_verify)
 
     p = sub.add_parser("status", help="查看基线与日志")

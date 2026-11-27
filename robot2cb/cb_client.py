@@ -266,16 +266,17 @@ class CodebeamerClient:
         out: List[dict] = []
         page = 1
         while len(out) < limit:
-            params = {"page": page, "pageSize": self.cfg.page_size}
+            params = {"page": page, "pageSize": self.cfg.page_size, "queryString": f"tracker.id={tracker_id}"}
             try:
-                data = self._request("GET", f"/v3/trackers/{tracker_id}/items", params=params)
+                data = self._request("GET", f"/v3/items/query", params=params)
             except CBError as e:
+                print(f"CBError encountered: {e}")
                 if e.status not in (404, 405):
                     raise
                 data = self._request("POST", f"/v3/trackers/{tracker_id}/items/query",
                                      body=params)
             items = data if isinstance(data, list) else (
-                data.get("items") or data.get("trackerItems") or [])
+                data.get("items") or data.get("itemRefs") or [])
             if not items:
                 break
             out.extend(items)

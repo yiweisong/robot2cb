@@ -32,7 +32,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 ## 如何使用
 
 ```bash
-export CB_URL=https://cb.example.com/cb/api CB_USER=... CB_PASSWORD=...
+cp .env.example .env                                        # 复制示例环境变量文件为实际使用的环境变量文件
 python -m robot2cb schema --tracker 12345                  # 字段解析 + 必填预检
 python -m robot2cb plan   --repo . --tracker 12345          # 只看差异
 python -m robot2cb push   --repo . --tracker 12345          # dry-run
@@ -52,7 +52,7 @@ python -m robot2cb verify --repo . --tracker 12345          # 回读校验
 | --- | --- | --- | --- |
 | **分权** | 各管一半 | 有审计要求又要有迭代速度 | 需要一条稳定的连接键 |
 
-分权的意思是：**Codebeamer 保管"意图"（用例是什么、验什么需求、评审状态），Robot 保管"实现"（怎么自动跑、断言怎么写），两者用稳定 ID 缝合**。
+分权的意思是：**Codebeamer 保管"意图"（用例是什么、验什么需求、评审状态），测试用例代码保管"实现"（怎么自动跑、断言怎么写），两者用稳定 ID 缝合**。
 
 ### 2. 连接键
 
@@ -63,6 +63,32 @@ python -m robot2cb verify --repo . --tracker 12345          # 回读校验
 ### 3. 粒度
 
 一个 Robot test = 一个系统测试用例，但 Codebeamer 要的是「步骤 / 预期结果」表格。
+
+
+---
+
+## Codebeamer Tracker 新增两个 Field
+
+在原有测试用例的基础上，新增两个字段用于同步：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| TestCaseID | TextField | 是 | 连接键 |
+| Fingerprint | TextField | 是 | 测试步骤Hash值 |
+
+要求Tracker中必须包含完整的Field列表如下:
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| Category | ReferenceField | 否 | 测试用例分类 |
+| Priority | OptionChoiceField | 否 | 测试用例优先级 |
+| Name | TextField | 是 | 测试用例名称 |
+| Description | WikiTextField | 否 | 测试用例描述 |
+| Pre-Action | WikiTextField | 否 | 前置动作 |
+| Post-Action | WikiTextField | 否 | 后置动作 |
+| Test Steps | TableField | 是 | 测试用例的测试步骤 |
+| TestCaseID | TextField | 是 | 连接键 |
+| Fingerprint | TextField | 是 | 测试步骤Hash值 |
 
 
 ---
@@ -82,8 +108,15 @@ python -m robot2cb verify --repo . --tracker 12345          # 回读校验
 
 ---
 
-## 变更逻辑
+## 同步逻辑
 
-TODO
+| 状态 | 判据 | 动作 |
+| --- | --- | --- |
+| 新增 | 基线没有、工具里也没有 | 创建；状态由 `--new-status` 决定，不给就用 CB 默认状态 |
+| 接管 | 基线没有、工具里已有同 TestCaseID | 内容一致只登记基线；不一致才更新。**绝不造重复条目** |
+| 代码变更 | 指纹变了、工具版本没变 | 更新 code-owned 字段 |
+| 工具侧已改 | 版本前进了、指纹没变 | **跳过**，报告里列出 |
+| 冲突 | 两侧都变 | **跳过**，必须人工合并 |
+| 代码中消失 | 基线有、代码里没有 | 只报告，**不删不改状态** |
 
 

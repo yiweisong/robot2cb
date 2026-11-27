@@ -228,14 +228,13 @@ def build_payload(case: RenderCase, schema: TrackerSchema, commit: str = "",
         # inline_table=False：这张表由专用端点写，载荷里先空着
     else:
         put("steps", steps_table_html(case))
-    put("tcid", case.tcid)
     # 步骤进了表字段，description 里就不该再贴一份 —— 两份迟早不一致
     put("description", description_html(case, with_table=not schema.steps_is_table()))
-    put("content_hash", h)
+    put("tcid", case.tcid) # 连接键
+    put("content_hash", h) # 内容指纹，用于追踪变更
 
     body = {
         "name": f"{case.tcid} {case.title}".strip(),
-        "description": description_html(case, with_table=not schema.steps_is_table()) + marker(h, case, commit),
         "customFields": cf,
     }
     if include_status and new_status:
@@ -257,6 +256,7 @@ class Snapshot:
     @classmethod
     def from_items(cls, items: List[dict], schema: TrackerSchema) -> "Snapshot":
         tcid_fid = schema.id_of("tcid")
+        content_hash_fid = schema.id_of("content_hash")
         snap = cls()
         for it in items:
             tcid = _field_value(it, tcid_fid)
@@ -270,7 +270,7 @@ class Snapshot:
             snap.items[tcid.strip()] = {
                 "item_id": it.get("id"),
                 "version": it.get("version"),
-                "hash": meta.get("hash", ""),
+                "hash": _field_value(it, content_hash_fid),
                 "name": it.get("name", ""),
                 "status": (it.get("status") or {}).get("name", ""),
             }
